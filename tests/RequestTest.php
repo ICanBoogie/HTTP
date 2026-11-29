@@ -369,6 +369,7 @@ class RequestTest extends TestCase
         $ex2 = uniqid();
         $ex3 = uniqid();
         $ex4 = uniqid();
+        $ex5 = uniqid();
 
         return [
 
@@ -376,6 +377,7 @@ class RequestTest extends TestCase
             [ [ 'X-HTTP_AUTHORIZATION' => $ex2 ], $ex2 ],
             [ [ 'X_HTTP_AUTHORIZATION' => $ex3 ], $ex3 ],
             [ [ 'REDIRECT_X_HTTP_AUTHORIZATION' => $ex4 ], $ex4 ],
+            [ [ 'REDIRECT_HTTP_AUTHORIZATION' => $ex5 ], $ex5 ],
             [ [  ], null ]
 
         ];

@@ -518,8 +518,9 @@ final class Request implements RequestOptions
      *
      * Apache drops the `Authorization` header unless it's passed along by a rewrite rule, which
      * defines `HTTP_AUTHORIZATION`, or one of the variants checked here, depending on the
-     * configuration (`X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`, or the `REDIRECT_` prefixed
-     * one when the request went through an internal redirect).
+     * configuration (`X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`, or, when the request went
+     * through an internal redirect, `REDIRECT_HTTP_AUTHORIZATION` and
+     * `REDIRECT_X_HTTP_AUTHORIZATION`).
      */
     public ?string $authorization {
         get {
@@ -529,6 +530,8 @@ final class Request implements RequestOptions
                 return $this->env['X-HTTP_AUTHORIZATION'];
             } elseif (isset($this->env['X_HTTP_AUTHORIZATION'])) {
                 return $this->env['X_HTTP_AUTHORIZATION'];
+            } elseif (isset($this->env['REDIRECT_HTTP_AUTHORIZATION'])) {
+                return $this->env['REDIRECT_HTTP_AUTHORIZATION'];
             } elseif (isset($this->env['REDIRECT_X_HTTP_AUTHORIZATION'])) {
                 return $this->env['REDIRECT_X_HTTP_AUTHORIZATION'];
             }

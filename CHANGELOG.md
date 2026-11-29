@@ -161,6 +161,8 @@ None
   `SERVER_PORT` before `REQUEST_PORT` and defaults to 80; `Request::$script_name` and
   `Request::$path` no longer fail when the environment lacks the key. A `POST` request can only
   emulate `PUT`, `PATCH` and `DELETE` with `_method`.
+- `Request::$authorization` also reads `REDIRECT_HTTP_AUTHORIZATION`, which Apache defines after an
+  internal redirect.
 - `Request::with()` supports `OPTION_HEADERS`; it used to throw an error.
 - Request headers created from `$_SERVER` now include `Content-Type` and `Content-Length`, which CGI
   exposes as `CONTENT_TYPE` and `CONTENT_LENGTH`.
