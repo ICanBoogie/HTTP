@@ -151,18 +151,24 @@ final class Request implements RequestOptions
      * - {@see $body_stream}: a read-only stream of `php://input`. The body is not decoded, whatever
      *   its content type, it's up to the application to do so.
      *
-     * A request may also be created from an array of properties, in which case most of them are
-     * mapped to the `$env` constructor param. For instance, `is_xhr` set the
-     * `HTTP_X_REQUESTED_WITH` environment property to 'XMLHttpRequest'. In fact, only the
-     * following options are preserved:
+     * A request may also be created from an array of properties. The following options define
+     * properties of the request:
      *
      * - Request::OPTION_PATH_PARAMS
      * - Request::OPTION_QUERY_PARAMS
      * - Request::OPTION_REQUEST_PARAMS
+     * - Request::OPTION_COOKIE
      * - Request::OPTION_FILES: The files associated with the request.
      * - Request::OPTION_BODY_STREAM: The stream of the request body.
      * - Request::OPTION_HEADERS: The header fields of the request. If specified, the headers
      * available in the environment are ignored.
+     *
+     * `OPTION_CACHE_CONTROL`, `OPTION_CONTENT_LENGTH`, `OPTION_IS_XHR`, `OPTION_REFERER` and
+     * `OPTION_USER_AGENT` define header fields, on top of the headers from the environment or
+     * from `OPTION_HEADERS`. A `null` value removes the field.
+     *
+     * The other options are mapped to the `$env` constructor param. For instance, `ip` sets the
+     * `REMOTE_ADDR` environment property.
      *
      * @phpstan-param array<RequestOptions::*, mixed>|string|null $properties Properties of the request.
      *
@@ -252,7 +258,10 @@ final class Request implements RequestOptions
     {
         $this->context = new Request\Context($this);
         $this->env = $env;
-        $this->headers = $options[self::OPTION_HEADERS] ?? Headers::from_server($env);
+        $this->headers = RequestOptionsMapper::map_headers(
+            $options,
+            $options[self::OPTION_HEADERS] ?? Headers::from_server($env)
+        );
         $this->files = $options[self::OPTION_FILES] ?? new FileList();
         $this->path_params = $options[self::OPTION_PATH_PARAMS] ?? [];
         $this->query_params = $options[self::OPTION_QUERY_PARAMS] ?? [];
@@ -291,8 +300,12 @@ final class Request implements RequestOptions
                     self::OPTION_FILES => $changed->files = $value,
                     self::OPTION_HEADERS => $changed->headers = $value,
                     self::OPTION_BODY_STREAM => $changed->body_stream = $value,
+                    // The options that define header fields are mapped once the headers are set.
+                    default => null,
                 };
             }
+
+            $changed->headers = RequestOptionsMapper::map_headers($options, $changed->headers);
         }
 
         return $changed;
@@ -346,38 +359,36 @@ final class Request implements RequestOptions
     /**
      * The content length of the request.
      *
-     * The value is obtained from the `CONTENT_LENGTH` key of the {@see $env} array.
+     * The value is obtained from the `Content-Length` header field.
      */
     public ?int $content_length {
-        get => isset($this->env['CONTENT_LENGTH']) ? (int) $this->env['CONTENT_LENGTH'] : null;
+        get => $this->headers->content_length;
     }
 
     /**
      * The referer of the request.
      *
-     * The value is obtained from the `HTTP_REFERER` key of the {@see $env} array.
+     * The value is obtained from the `Referer` header field.
      */
     public ?string $referer {
-        get => $this->env['HTTP_REFERER'] ?? null;
+        get => isset($this->headers['Referer']) ? (string) $this->headers['Referer'] : null;
     }
 
     /**
      * The user agent of the request.
      *
-     * The value is obtained from the `HTTP_USER_AGENT` key of the {@see $env} array.
+     * The value is obtained from the `User-Agent` header field.
      */
     public ?string $user_agent {
-        get => $this->env['HTTP_USER_AGENT'] ?? null;
+        get => isset($this->headers['User-Agent']) ? (string) $this->headers['User-Agent'] : null;
     }
 
     /**
-     * Checks if the request is a `XMLHTTPRequest`.
+     * Checks if the request is a `XMLHTTPRequest`, according to the `X-Requested-With` header
+     * field.
      */
     public bool $is_xhr {
-        get {
-            return !empty($this->env['HTTP_X_REQUESTED_WITH'])
-                && str_contains($this->env['HTTP_X_REQUESTED_WITH'], 'XMLHttpRequest');
-        }
+        get => str_contains((string) $this->headers['X-Requested-With'], 'XMLHttpRequest');
     }
 
     /**

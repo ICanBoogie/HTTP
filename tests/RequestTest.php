@@ -275,6 +275,133 @@ class RequestTest extends TestCase
         $this->assertSame($headers, $request->headers);
     }
 
+    #[DataProvider('provide_header_options')]
+    public function test_header_option_is_applied_to_headers(
+        string $option,
+        mixed $value,
+        string $field,
+        string $expected
+    ): void {
+        $env = [ 'HTTP_ACCEPT' => 'text/html' ];
+
+        foreach (
+            [
+                'from env' => Request::from([ $option => $value ], $env),
+                'from headers' => Request::from([
+                    RequestOptions::OPTION_HEADERS => [ 'Accept' => 'text/html', $field => 'previous' ],
+                    $option => $value,
+                ]),
+                'with' => Request::from([], $env)->with([ $option => $value ]),
+                'with headers' => Request::from()->with([
+                    RequestOptions::OPTION_HEADERS => [ 'Accept' => 'text/html', $field => 'previous' ],
+                    $option => $value,
+                ]),
+            ] as $case => $request
+        ) {
+            $actual = (string) $request->headers[$field];
+
+            $this->assertSame($expected, $actual, $case);
+            $this->assertSame('text/html', $request->headers['Accept'], $case);
+        }
+    }
+
+    #[DataProvider('provide_header_options')]
+    public function test_header_option_set_to_null_removes_the_field(
+        string $option,
+        mixed $value,
+        string $field,
+        string $expected
+    ): void {
+        $request = Request::from([ $option => $value ]);
+
+        $actual = $request->with([ $option => null ]);
+
+        $this->assertFalse(isset($actual->headers[$field]));
+        $this->assertSame($expected, (string) $request->headers[$field]);
+    }
+
+    /**
+     * @return array<string, array{ string, mixed, string, string }>
+     */
+    public static function provide_header_options(): array
+    {
+        return [
+            'cache_control' => [ RequestOptions::OPTION_CACHE_CONTROL, 'no-cache', 'Cache-Control', 'no-cache' ],
+            'content_length' => [ RequestOptions::OPTION_CONTENT_LENGTH, 123, 'Content-Length', '123' ],
+            'is_xhr' => [ RequestOptions::OPTION_IS_XHR, true, 'X-Requested-With', 'XMLHttpRequest' ],
+            'referer' => [ RequestOptions::OPTION_REFERER, 'https://a.test/', 'Referer', 'https://a.test/' ],
+            'user_agent' => [ RequestOptions::OPTION_USER_AGENT, 'Madonna', 'User-Agent', 'Madonna' ],
+        ];
+    }
+
+    public function test_is_xhr_option_set_to_false_removes_the_field(): void
+    {
+        $request = Request::from([
+            RequestOptions::OPTION_HEADERS => [ 'X-Requested-With' => 'XMLHttpRequest' ],
+        ]);
+
+        $actual = $request->with([ RequestOptions::OPTION_IS_XHR => false ]);
+
+        $this->assertFalse($actual->is_xhr);
+        $this->assertTrue($request->is_xhr);
+    }
+
+    public function test_header_properties_are_read_from_headers(): void
+    {
+        $request = Request::from([], [
+            'HTTP_REFERER' => 'https://env.test/',
+            'HTTP_USER_AGENT' => 'Env',
+            'CONTENT_LENGTH' => '1',
+        ]);
+
+        $actual = $request->with([
+            RequestOptions::OPTION_HEADERS => [
+                'Content-Length' => '123',
+                'Referer' => 'https://a.test/',
+                'User-Agent' => 'Madonna',
+                'X-Requested-With' => 'XMLHttpRequest',
+            ],
+        ]);
+
+        $this->assertSame(123, $actual->content_length);
+        $this->assertSame('https://a.test/', $actual->referer);
+        $this->assertSame('Madonna', $actual->user_agent);
+        $this->assertTrue($actual->is_xhr);
+    }
+
+    public function test_header_properties_ignore_env_when_headers_are_provided(): void
+    {
+        $actual = Request::from([ RequestOptions::OPTION_HEADERS => [] ], [
+            'HTTP_REFERER' => 'https://env.test/',
+            'HTTP_USER_AGENT' => 'Env',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+            'CONTENT_LENGTH' => '1',
+        ]);
+
+        $this->assertNull($actual->content_length);
+        $this->assertNull($actual->referer);
+        $this->assertNull($actual->user_agent);
+        $this->assertFalse($actual->is_xhr);
+    }
+
+    public function test_header_option_does_not_modify_provided_headers(): void
+    {
+        $headers = new Headers();
+
+        $from = Request::from([
+            RequestOptions::OPTION_HEADERS => $headers,
+            RequestOptions::OPTION_USER_AGENT => 'Madonna',
+        ]);
+        $with = Request::from()->with([
+            RequestOptions::OPTION_HEADERS => $headers,
+            RequestOptions::OPTION_USER_AGENT => 'Madonna',
+        ]);
+
+        $this->assertNull($headers['User-Agent']);
+        $this->assertSame('Madonna', $from->user_agent);
+        $this->assertSame('Madonna', $with->user_agent);
+    }
+
     #[DataProvider('provide_test_get_is_local')]
     public function test_get_is_local(string $ip, bool $expected): void
     {

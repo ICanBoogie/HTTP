@@ -115,6 +115,25 @@ $request = Request::from_server()->with([
 ]);
 ```
 
+The `content_length`, `referer`, `user_agent`, `is_xhr` and `authorization` properties are read
+from the headers of the request. Accordingly, `OPTION_CACHE_CONTROL`, `OPTION_CONTENT_LENGTH`,
+`OPTION_IS_XHR`, `OPTION_REFERER` and `OPTION_USER_AGENT` define header fields, with `from()` as
+well as with `with()`. They win over the same fields in `OPTION_HEADERS`, and a `null` value
+removes the field.
+
+```php
+<?php
+
+namespace ICanBoogie\HTTP;
+
+/* @var $request Request */
+
+$changed = $request->with([ Request::OPTION_USER_AGENT => 'Mozilla' ]);
+
+$changed->user_agent;            // Mozilla
+$changed->headers['User-Agent']; // Mozilla
+```
+
 
 
 

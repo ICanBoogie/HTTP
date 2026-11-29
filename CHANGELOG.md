@@ -68,9 +68,16 @@ None
 - `Request::$params` is a read-only property computed on read, instead of a snapshot taken when the
   request was created. `Request::$request_params` is now typed `array`.
 - `Request::$cookie` is typed `?array`.
-- `Request::$authorization` is the value of the `Authorization` request header, instead of being
-  read from the environment. When headers are provided with `Request::OPTION_HEADERS`, the
-  environment is ignored.
+- `Request::$authorization`, `$content_length`, `$referer`, `$user_agent` and `$is_xhr` are read
+  from the request headers, instead of the environment. When headers are provided with
+  `Request::OPTION_HEADERS`, the environment is ignored, and modifying `Request::$headers` changes
+  these properties. `$content_length` is `null` when `CONTENT_LENGTH` is an empty string, it used
+  to be `0`.
+- `OPTION_CACHE_CONTROL`, `OPTION_CONTENT_LENGTH`, `OPTION_IS_XHR`, `OPTION_REFERER` and
+  `OPTION_USER_AGENT` define header fields instead of environment keys.
+  `RequestOptionsMapper::map()` keeps them in the returned options, they are applied with
+  `RequestOptionsMapper::map_headers()`. A value containing NUL, CR or LF throws
+  `InvalidArgumentException`.
 - `File` has a public constructor with named parameters (`new File(pathname: ...)`). `File::from()` still accepts
   an array of properties keyed by the `FileOptions` constants, such as an entry of `$_FILES`.
 
@@ -165,6 +172,8 @@ None
   `Request::$path` no longer fail when the environment lacks the key. A `POST` request can only
   emulate `PUT`, `PATCH` and `DELETE` with `_method`.
 - `Request::with()` supports `OPTION_HEADERS`; it used to throw an error.
+- The options that define header fields now update the request headers, with `with()` and when
+  `OPTION_HEADERS` is provided too. For instance, `with()` used to ignore `OPTION_CACHE_CONTROL`.
 - Request headers created from `$_SERVER` now include `Content-Type` and `Content-Length`, which CGI
   exposes as `CONTENT_TYPE` and `CONTENT_LENGTH`.
 
