@@ -68,6 +68,9 @@ None
 - `Request::$params` is a read-only property computed on read, instead of a snapshot taken when the
   request was created. `Request::$request_params` is now typed `array`.
 - `Request::$cookie` is typed `?array`.
+- `Request::$authorization` is the value of the `Authorization` request header, instead of being
+  read from the environment. When headers are provided with `Request::OPTION_HEADERS`, the
+  environment is ignored.
 - `File` has a public constructor with named parameters (`new File(pathname: ...)`). `File::from()` still accepts
   an array of properties keyed by the `FileOptions` constants, such as an entry of `$_FILES`.
 
@@ -161,8 +164,6 @@ None
   `SERVER_PORT` before `REQUEST_PORT` and defaults to 80; `Request::$script_name` and
   `Request::$path` no longer fail when the environment lacks the key. A `POST` request can only
   emulate `PUT`, `PATCH` and `DELETE` with `_method`.
-- `Request::$authorization` also reads `REDIRECT_HTTP_AUTHORIZATION`, which Apache defines after an
-  internal redirect.
 - `Request::with()` supports `OPTION_HEADERS`; it used to throw an error.
 - Request headers created from `$_SERVER` now include `Content-Type` and `Content-Length`, which CGI
   exposes as `CONTENT_TYPE` and `CONTENT_LENGTH`.
@@ -187,6 +188,10 @@ None
 
 #### Headers
 
+- `Headers::from_server()` reads `Authorization` from the variants Apache may define
+  (`X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION`,
+  `REDIRECT_X_HTTP_AUTHORIZATION`), so the request headers agree with `Request::$authorization`,
+  which also supports `REDIRECT_HTTP_AUTHORIZATION` now.
 - `CacheControl` supports `immutable`, `stale-while-revalidate` and `stale-if-error`, renders
   its `extensions`, and keys them by their original name. `CacheControl::$max_stale` is `?int`.
 - `Headers::$content_length`, `$etag`, `$location` and `$retry_after` return the type they declare.

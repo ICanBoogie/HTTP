@@ -21,6 +21,11 @@ Headers of the current request are created from `$_SERVER` with `Headers::from_s
 `HTTP_*` keys, plus `CONTENT_TYPE` and `CONTENT_LENGTH`, and normalizes their names (`HTTP_USER_AGENT` becomes
 `User-Agent`). The constructor takes header fields as they are.
 
+Apache drops the `Authorization` header unless a rewrite rule passes it along, so
+`Headers::from_server()` also reads it from `X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`,
+`REDIRECT_HTTP_AUTHORIZATION` and `REDIRECT_X_HTTP_AUTHORIZATION`, the first one defined, unless
+`HTTP_AUTHORIZATION` is. `Request::$authorization` returns the value of the header.
+
 Field names are case-insensitive: `$headers['content-type']` and `$headers['Content-Type']` are the same field.
 Names defined by the `Headers::HEADER_*` constants are sent with the spelling of the constant (`ETag`, `Content-Type`),
 other names keep the spelling they were first given.

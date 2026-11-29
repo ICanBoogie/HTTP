@@ -514,30 +514,12 @@ final class Request implements RequestOptions
     }
 
     /**
-     * Authorization of the request.
+     * The value of the `Authorization` header field, or `null` if it's not defined.
      *
-     * Apache drops the `Authorization` header unless it's passed along by a rewrite rule, which
-     * defines `HTTP_AUTHORIZATION`, or one of the variants checked here, depending on the
-     * configuration (`X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`, or, when the request went
-     * through an internal redirect, `REDIRECT_HTTP_AUTHORIZATION` and
-     * `REDIRECT_X_HTTP_AUTHORIZATION`).
+     * @see Headers::from_server() for the environment keys the field is read from.
      */
     public ?string $authorization {
-        get {
-            if (isset($this->env['HTTP_AUTHORIZATION'])) {
-                return $this->env['HTTP_AUTHORIZATION'];
-            } elseif (isset($this->env['X-HTTP_AUTHORIZATION'])) {
-                return $this->env['X-HTTP_AUTHORIZATION'];
-            } elseif (isset($this->env['X_HTTP_AUTHORIZATION'])) {
-                return $this->env['X_HTTP_AUTHORIZATION'];
-            } elseif (isset($this->env['REDIRECT_HTTP_AUTHORIZATION'])) {
-                return $this->env['REDIRECT_HTTP_AUTHORIZATION'];
-            } elseif (isset($this->env['REDIRECT_X_HTTP_AUTHORIZATION'])) {
-                return $this->env['REDIRECT_X_HTTP_AUTHORIZATION'];
-            }
-
-            return null;
-        }
+        get => isset($this->headers['Authorization']) ? (string) $this->headers['Authorization'] : null;
     }
 
     /**

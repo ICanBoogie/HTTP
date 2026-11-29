@@ -79,6 +79,23 @@ class Headers implements ArrayAccess, IteratorAggregate
 
     ];
 
+    /**
+     * The `$_SERVER` keys that may hold the `Authorization` header field, by order of precedence.
+     *
+     * Apache drops the field unless it's passed along by a rewrite rule, which defines one of
+     * these keys, depending on the configuration. The key is prefixed with `REDIRECT_` when the
+     * request went through an internal redirect.
+     */
+    private const array AUTHORIZATION_KEYS = [
+
+        'HTTP_AUTHORIZATION',
+        'X-HTTP_AUTHORIZATION',
+        'X_HTTP_AUTHORIZATION',
+        'REDIRECT_HTTP_AUTHORIZATION',
+        'REDIRECT_X_HTTP_AUTHORIZATION',
+
+    ];
+
     private static function normalize_field_name(string $name): string
     {
         return mb_convert_case(strtr(substr($name, 5), '_', '-'), MB_CASE_TITLE);
@@ -186,6 +203,10 @@ class Headers implements ArrayAccess, IteratorAggregate
      * For instance, `HTTP_USER_AGENT` becomes `User-Agent` and `CONTENT_TYPE` becomes
      * `Content-Type`.
      *
+     * `Authorization` is also read from `X-HTTP_AUTHORIZATION`, `X_HTTP_AUTHORIZATION`,
+     * `REDIRECT_HTTP_AUTHORIZATION` and `REDIRECT_X_HTTP_AUTHORIZATION`, the first one defined,
+     * unless `HTTP_AUTHORIZATION` is.
+     *
      * @param array<string, mixed> $server
      */
     public static function from_server(array $server): self
@@ -198,6 +219,13 @@ class Headers implements ArrayAccess, IteratorAggregate
             } elseif (isset(self::CGI_CONTENT_FIELDS[$key]) && $value !== '') {
                 // CGI defines these keys even when the request has no body.
                 $fields[self::CGI_CONTENT_FIELDS[$key]] = $value;
+            }
+        }
+
+        foreach (self::AUTHORIZATION_KEYS as $key) {
+            if (isset($server[$key])) {
+                $fields['Authorization'] = $server[$key];
+                break;
             }
         }
 

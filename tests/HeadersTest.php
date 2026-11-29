@@ -356,6 +356,45 @@ final class HeadersTest extends TestCase
         $this->assertEquals('text/plain', (string) $headers->content_type);
     }
 
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('provide_test_from_server_authorization')]
+    public function test_from_server_authorization(array $server, ?string $expected): void
+    {
+        $headers = Headers::from_server($server);
+
+        $actual = $headers['Authorization'];
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * @return array<string, array{ array<string, string>, ?string }>
+     */
+    public static function provide_test_from_server_authorization(): array
+    {
+        // Ordered by precedence.
+        $server = [
+            'HTTP_AUTHORIZATION' => 'a',
+            'X-HTTP_AUTHORIZATION' => 'b',
+            'X_HTTP_AUTHORIZATION' => 'c',
+            'REDIRECT_HTTP_AUTHORIZATION' => 'd',
+            'REDIRECT_X_HTTP_AUTHORIZATION' => 'e',
+        ];
+
+        $cases = [ 'none' => [ [], null ] ];
+
+        foreach ($server as $key => $value) {
+            $cases["$key alone"] = [ [ $key => $value ], $value ];
+            // Reversed, so that the order of the server array cannot decide.
+            $cases["$key first"] = [ array_reverse($server), $value ];
+            unset($server[$key]);
+        }
+
+        return $cases;
+    }
+
     public function test_constructor_does_not_filter_fields(): void
     {
         $headers = new Headers([ 'REQUEST_URI' => '/', 'HTTP_X_A' => 'a' ]);

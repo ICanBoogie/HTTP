@@ -383,6 +383,17 @@ class RequestTest extends TestCase
         ];
     }
 
+    public function test_authorization_is_read_from_headers(): void
+    {
+        $request = Request::from([], [ 'HTTP_AUTHORIZATION' => 'a' ])->with([
+            Request::OPTION_HEADERS => [ 'Authorization' => 'b' ],
+        ]);
+
+        $actual = $request->authorization;
+
+        $this->assertSame('b', $actual);
+    }
+
     public function test_get_port(): void
     {
         $expected = '1234';
