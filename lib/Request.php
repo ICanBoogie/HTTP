@@ -238,11 +238,24 @@ final class Request implements RequestOptions
             $options = RequestOptionsMapper::map($options, $env);
         }
 
+        return new self(self::parse_query_string($options, $env), $env);
+    }
+
+    /**
+     * Defines the `query_params` option from the query string of the environment, if it has one.
+     *
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $env
+     *
+     * @return array<string, mixed>
+     */
+    private static function parse_query_string(array $options, array $env): array
+    {
         if (!empty($env['QUERY_STRING'])) {
             parse_str($env['QUERY_STRING'], $options[self::OPTION_QUERY_PARAMS]);
         }
 
-        return new self($options, $env);
+        return $options;
     }
 
     /**
@@ -282,6 +295,9 @@ final class Request implements RequestOptions
     /**
      * Returns a new instance with the specified changed properties.
      *
+     * With `OPTION_URI`, {@see $query_params} is defined by the query string of the URI. Without
+     * a query string, it is the `OPTION_QUERY_PARAMS` option, or an empty array.
+     *
      * @param array<RequestOptions::*, mixed> $options
      */
     public function with(array $options): self
@@ -289,7 +305,16 @@ final class Request implements RequestOptions
         $changed = clone $this;
 
         if ($options) {
+            $has_uri = isset($options[self::OPTION_URI]);
             $options = RequestOptionsMapper::map($options, $changed->env);
+
+            if ($has_uri) {
+                // The query parameters of the previous URI don't apply to the new one.
+                $options = self::parse_query_string(
+                    $options + [ self::OPTION_QUERY_PARAMS => [] ],
+                    $changed->env
+                );
+            }
 
             foreach ($options as $option => $value) {
                 match ($option) {

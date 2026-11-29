@@ -208,6 +208,49 @@ class RequestTest extends TestCase
         $this->assertEquals($param3, $request->query_params['p3']);
     }
 
+    /**
+     * @param array<RequestOptions::*, mixed> $options
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('provide_test_with_uri_parses_query_params')]
+    public function test_with_uri_parses_query_params(array $options, array $expected): void
+    {
+        $request = Request::from('/path?p=previous');
+
+        $actual = $request->with($options)->query_params;
+
+        $this->assertSame($expected, $actual);
+        $this->assertSame(Request::from($options)->query_params, $actual);
+        $this->assertSame([ 'p' => 'previous' ], $request->query_params);
+    }
+
+    /**
+     * @return array<string, array{ array<RequestOptions::*, mixed>, array<string, string> }>
+     */
+    public static function provide_test_with_uri_parses_query_params(): array
+    {
+        $params = [ RequestOptions::OPTION_QUERY_PARAMS => [ 'q' => 'option' ] ];
+
+        return [
+            'query string' => [ [ RequestOptions::OPTION_URI => '/other?a=1' ], [ 'a' => '1' ] ],
+            'no query string' => [ [ RequestOptions::OPTION_URI => '/other' ], [] ],
+            'empty query string' => [ [ RequestOptions::OPTION_URI => '/other?' ], [] ],
+            'query string and params' => [ [ RequestOptions::OPTION_URI => '/other?a=1' ] + $params, [ 'a' => '1' ] ],
+            'params only in options' => [ [ RequestOptions::OPTION_URI => '/other' ] + $params, [ 'q' => 'option' ] ],
+        ];
+    }
+
+    public function test_with_keeps_query_params_without_uri(): void
+    {
+        $request = Request::from('/path?p=previous')->with([
+            RequestOptions::OPTION_QUERY_PARAMS => [ 'q' => 'option' ],
+        ]);
+
+        $actual = $request->with([ RequestOptions::OPTION_USER_AGENT => 'Madonna' ])->query_params;
+
+        $this->assertSame([ 'q' => 'option' ], $actual);
+    }
+
     public function test_from_with_user_agent(): void
     {
         $request = Request::from([ RequestOptions::OPTION_USER_AGENT => 'Madonna' ]);

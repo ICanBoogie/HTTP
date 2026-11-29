@@ -174,6 +174,8 @@ None
 - `Request::with()` supports `OPTION_HEADERS`; it used to throw an error.
 - The options that define header fields now update the request headers, with `with()` and when
   `OPTION_HEADERS` is provided too. For instance, `with()` used to ignore `OPTION_CACHE_CONTROL`.
+- `Request::with()` parses `query_params` from the query string of `OPTION_URI`, it used to keep
+  those of the previous URI.
 - Request headers created from `$_SERVER` now include `Content-Type` and `Content-Length`, which CGI
   exposes as `CONTENT_TYPE` and `CONTENT_LENGTH`.
 

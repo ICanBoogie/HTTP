@@ -115,6 +115,10 @@ $request = Request::from_server()->with([
 ]);
 ```
 
+With `OPTION_URI`, `query_params` is parsed from the query string of the new URI, like `from()`
+does. If the URI has no query string, `query_params` is the `OPTION_QUERY_PARAMS` option, or an
+empty array.
+
 The `content_length`, `referer`, `user_agent`, `is_xhr` and `authorization` properties are read
 from the headers of the request. Accordingly, `OPTION_CACHE_CONTROL`, `OPTION_CONTENT_LENGTH`,
 `OPTION_IS_XHR`, `OPTION_REFERER` and `OPTION_USER_AGENT` define header fields, with `from()` as
