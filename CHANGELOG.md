@@ -61,6 +61,11 @@ None
 #### Request
 
 - `Request::from($_SERVER)` throws a `BadMethodCallException`, use `Request::from_server()`, which also accepts an explicit server array.
+- The `_method` request parameter no longer overrides the method of a `POST` request,
+  `Request::$method` is the method the client sent. It was a workaround for `XMLHttpRequest`, and
+  it let a form of another site reach `PUT`, `PATCH` and `DELETE` routes. HTML forms, which only
+  send `GET` and `POST`, should target `POST` routes. An application that still needs the override
+  can apply it before routing, see [docs/Request.md](docs/Request.md#request-method).
 - `Request::$ip` no longer reads `X-Forwarded-For`, and neither does `Request::$is_local`. Any
   client could spoof them, for example to make `is_local` return `true`. Use
   `Request::client_ip()` with a list of trusted proxies instead.
@@ -169,8 +174,7 @@ None
 
 - `Request::$uri` no longer falls back to `$_SERVER['REQUEST_URI']`; `Request::$port` reads
   `SERVER_PORT` before `REQUEST_PORT` and defaults to 80; `Request::$script_name` and
-  `Request::$path` no longer fail when the environment lacks the key. A `POST` request can only
-  emulate `PUT`, `PATCH` and `DELETE` with `_method`.
+  `Request::$path` no longer fail when the environment lacks the key.
 - `Request::with()` supports `OPTION_HEADERS`; it used to throw an error.
 - The options that define header fields now update the request headers, with `with()` and when
   `OPTION_HEADERS` is provided too. For instance, `with()` used to ignore `OPTION_CACHE_CONTROL`.

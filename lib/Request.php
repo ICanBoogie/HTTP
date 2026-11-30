@@ -51,17 +51,6 @@ use const FILTER_VALIDATE_IP;
 final class Request implements RequestOptions
 {
     /**
-     * Methods a `POST` request may emulate with the `_method` request parameter.
-     */
-    private const array OVERRIDABLE_METHODS = [
-
-        RequestMethod::METHOD_PUT,
-        RequestMethod::METHOD_PATCH,
-        RequestMethod::METHOD_DELETE,
-
-    ];
-
-    /**
      * Parameters extracted from the request path.
      *
      * @var array<int|string, mixed>
@@ -78,8 +67,9 @@ final class Request implements RequestOptions
     /**
      * Parameters defined by the request body.
      *
-     * {@see from_server()} makes it a reference to `$_POST`, which PHP only fills for form encodings.
-     * A JSON body is not decoded into it, the application may assign the decoded data.
+     * {@see from_server()} makes it a reference to `$_POST`, which PHP only fills for the form
+     * encodings of a `POST` request. A JSON body is not decoded into it, the application may assign
+     * the decoded data.
      *
      * @var array<string, mixed>
      */
@@ -348,28 +338,11 @@ final class Request implements RequestOptions
     /**
      * The request method.
      *
-     * This is the getter for the `method` magic property.
-     *
      * The method is retrieved from {@see $env}, if the key `REQUEST_METHOD` is not defined,
      * the method defaults to {@see RequestMethod::METHOD_GET}.
-     *
-     * A `POST` request can emulate `PUT`, `PATCH` or `DELETE` with a `_method` request
-     * parameter. Other values are ignored.
      */
     public RequestMethod $method {
-        get {
-            $method = RequestMethod::from_mixed($this->env['REQUEST_METHOD'] ?? 'GET');
-
-            if ($method === RequestMethod::METHOD_POST && !empty($this->request_params['_method'])) {
-                $override = RequestMethod::from_mixed($this->request_params['_method']);
-
-                if (in_array($override, self::OVERRIDABLE_METHODS, true)) {
-                    $method = $override;
-                }
-            }
-
-            return $method;
-        }
+        get => RequestMethod::from_mixed($this->env['REQUEST_METHOD'] ?? 'GET');
     }
 
     /**

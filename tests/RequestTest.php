@@ -146,18 +146,6 @@ class RequestTest extends TestCase
         $this->assertEquals(RequestMethod::METHOD_OPTIONS, $request->method);
     }
 
-    public function test_from_with_emulated_method(): void
-    {
-        $request = Request::from([
-
-            RequestOptions::OPTION_METHOD => RequestMethod::METHOD_POST,
-            RequestOptions::OPTION_REQUEST_PARAMS => [ '_method' => RequestMethod::METHOD_DELETE ]
-
-        ]);
-
-        $this->assertEquals(RequestMethod::METHOD_DELETE, $request->method);
-    }
-
     public function test_from_with_path(): void
     {
         $request = Request::from([ RequestOptions::OPTION_PATH => '/path/' ]);
@@ -849,27 +837,28 @@ class RequestTest extends TestCase
     }
 
     #[DataProvider('provide_method_override')]
-    public function test_method_override(string $override, RequestMethod $expected): void
+    public function test_the_method_is_not_overridden_by_a_request_param(string $override): void
     {
         $request = Request::from(
             [ RequestOptions::OPTION_REQUEST_PARAMS => [ '_method' => $override ] ],
             [ 'REQUEST_METHOD' => 'POST' ]
         );
 
-        $this->assertSame($expected, $request->method);
+        $actual = $request->method;
+
+        $this->assertSame(RequestMethod::METHOD_POST, $actual);
+        $this->assertSame([ '_method' => $override ], $request->request_params);
     }
 
     /**
-     * @return array<string, array{ string, RequestMethod }>
+     * @return array<string, array{ string }>
      */
     public static function provide_method_override(): array
     {
         return [
-            'PUT' => [ 'PUT', RequestMethod::METHOD_PUT ],
-            'PATCH' => [ 'PATCH', RequestMethod::METHOD_PATCH ],
-            'DELETE' => [ 'DELETE', RequestMethod::METHOD_DELETE ],
-            'GET is ignored' => [ 'GET', RequestMethod::METHOD_POST ],
-            'CONNECT is ignored' => [ 'CONNECT', RequestMethod::METHOD_POST ],
+            'PUT' => [ 'PUT' ],
+            'PATCH' => [ 'PATCH' ],
+            'DELETE' => [ 'DELETE' ],
         ];
     }
 }

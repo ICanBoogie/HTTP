@@ -58,6 +58,36 @@ $request->client_ip([ '10.0.0.0/8' ]); // 198.51.100.1, the client
 
 
 
+## Request method
+
+`method` is the method the client sent, read from `REQUEST_METHOD`, and `GET` if it is not defined.
+
+HTML forms only send `GET` and `POST`, so target `POST` routes with them. A `_method` field has no
+effect. An application that needs forms to reach other methods can create a request with another one,
+before routing it:
+
+```php
+<?php
+
+namespace ICanBoogie\HTTP;
+
+$request = Request::from_server();
+
+if (
+    $request->method === RequestMethod::METHOD_POST
+    && ($request->request_params['_method'] ?? null) === 'DELETE'
+) {
+    $request = $request->with([ Request::OPTION_METHOD => RequestMethod::METHOD_DELETE ]);
+}
+```
+
+A form of another site can send such a request, which a real `DELETE` can't do without the consent of
+the server (CORS). Only do this if the application verifies a CSRF token.
+
+
+
+
+
 ## Safe and idempotent requests
 
 Safe methods are HTTP methods that don't modify resources.
@@ -232,8 +262,8 @@ Note that PHP doesn't populate `php://input` for `multipart/form-data` requests,
 `request_params` for those. The stream is shared by the clones created with `with()`.
 
 Conversely, `request_params` is a reference to `$_POST`, which PHP only fills for
-`application/x-www-form-urlencoded` and `multipart/form-data`. For an `application/json` request it
-is empty, even though the body is there. Code that reads `request_params`, e.g. `#[Part]` of
+`application/x-www-form-urlencoded` and `multipart/form-data`, and only for a `POST` request. For an
+`application/json` request, or a `PUT` one, it is empty, even though the body is there. Code that reads `request_params`, e.g. `#[Part]` of
 `icanboogie/routing`, finds nothing until the application decodes the body and assigns it:
 
 ```php
