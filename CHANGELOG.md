@@ -211,7 +211,8 @@ None
   its `extensions`, and keys them by their original name. `CacheControl::$max_stale` is `?int`.
 - `Headers::$content_length`, `$etag`, `$location` and `$retry_after` return the type they declare.
 - `Header::parse()` no longer splits quoted strings on `;`, such as `filename="a;b.txt"`, and
-  ignores malformed parameters instead of failing.
+  ignores malformed parameters instead of failing. It trims the spaces and tabs around the value,
+  so the type of `text/html ; charset=utf-8` is `text/html`.
 
 #### Project
 

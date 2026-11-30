@@ -118,7 +118,9 @@ abstract class Header implements ArrayAccess
         preg_match_all('/(?:[^;"]++|"(?:[^"\\\\]++|\\\\.)*+"?)++/s', $source, $matches);
 
         $segments = $matches[0];
-        $value = $source === '' || $source[0] === ';' ? '' : array_shift($segments);
+        $value = $source === '' || $source[0] === ';' ? '' : (string) array_shift($segments);
+        // Only the optional whitespace of RFC 9110: CR, LF and NUL must remain, to be rejected.
+        $value = trim($value, " \t");
         $parameters = [];
 
         foreach ($segments as $segment) {

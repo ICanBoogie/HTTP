@@ -6,6 +6,8 @@ use ICanBoogie\FormattedString;
 use ICanBoogie\HTTP\Headers\Header;
 use ICanBoogie\HTTP\Headers\HeaderParameter;
 use ICanBoogie\OffsetNotDefined;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HeaderTest extends TestCase
@@ -105,6 +107,48 @@ final class HeaderTest extends TestCase
     {
         $h = new A();
         $this->assertSame($h, Header::from($h));
+    }
+
+    #[DataProvider('provide_value_with_whitespace')]
+    public function test_from_trims_the_value(string $source, string $expected): void
+    {
+        $actual = A::from($source);
+
+        $this->assertSame($expected, $actual->value);
+    }
+
+    /**
+     * @return array<string, array{ string, string }>
+     */
+    public static function provide_value_with_whitespace(): array
+    {
+        return [
+            'before the parameters' => [ 'inline ; p=music', 'inline' ],
+            'around the value' => [ " \tinline\t ", 'inline' ],
+            'only whitespace' => [ '  ', '' ],
+            'only whitespace before the parameters' => [ ' ; p=music', '' ],
+            'inner spaces are kept' => [ ' Mon, 30 Nov ', 'Mon, 30 Nov' ],
+        ];
+    }
+
+    #[DataProvider('provide_value_with_control_character')]
+    public function test_from_rejects_control_characters_around_the_value(string $source): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        A::from($source);
+    }
+
+    /**
+     * @return array<string, array{ string }>
+     */
+    public static function provide_value_with_control_character(): array
+    {
+        return [
+            'CR LF' => [ "inline\r\n" ],
+            'LF' => [ "\ninline; p=music" ],
+            'NUL' => [ "inline\0 ; p=music" ],
+        ];
     }
 
     public function test_from_to_string()
