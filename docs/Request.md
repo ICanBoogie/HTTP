@@ -263,16 +263,11 @@ Note that PHP doesn't populate `php://input` for `multipart/form-data` requests,
 
 Conversely, `request_params` is a reference to `$_POST`, which PHP only fills for
 `application/x-www-form-urlencoded` and `multipart/form-data`, and only for a `POST` request. For an
-`application/json` request, or a `PUT` one, it is empty, even though the body is there. Code that reads `request_params`, e.g. `#[Part]` of
-`icanboogie/routing`, finds nothing until the application decodes the body and assigns it:
-
-```php
-<?php
-
-namespace ICanBoogie\HTTP;
-
-$request->request_params = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-```
+`application/json` request, or a `PUT` one, it is empty, even though the body is there. Code that
+reads `request_params`, e.g. `#[Part]` of [icanboogie/routing][ICanBoogie/Routing], finds nothing
+until the body is decoded into it. For JSON, that package provides the middleware
+[DecodeJsonBody][]. Without it, the application decodes the body and assigns the data, which must be
+an array.
 
 
 
@@ -446,6 +441,8 @@ $response = $responder->respond($request);
 [File]:                          ../lib/File.php
 [FileList]:                      ../lib/FileList.php
 [NotFound]:                      ../lib/NotFound.php
+[DecodeJsonBody]:                https://github.com/ICanBoogie/Routing/blob/7.0/docs/StatelessControllers.md#reading-a-json-body
+[ICanBoogie/Routing]:            https://github.com/ICanBoogie/Routing
 [RequestMethod]:                 ../lib/RequestMethod.php
 [RequestOptions]:                ../lib/RequestOptions.php
 [Request]:                       ../lib/Request.php
