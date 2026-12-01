@@ -267,13 +267,13 @@ class HeaderParameter
 
         if ($encoding !== 'UTF-8') {
             $value = mb_convert_encoding($value, 'UTF-8', $encoding);
-            $encoding = mb_detect_encoding($value);
         }
 
         $fallback = $this->fallback ?? str_replace([ '"', '\\', ';' ], '', self::to_ascii($value));
 
+        // RFC 8187 requires producers to use UTF-8, even if the value is made of ASCII characters.
         return "$attribute=\"$fallback\"; {$attribute}*="
-            . $encoding . "'$this->language'" . rawurlencode($value);
+            . "UTF-8'$this->language'" . rawurlencode($value);
     }
 
     /**

@@ -224,6 +224,8 @@ None
 - A parameter whose value contains a backslash is rendered with an extended value, such as
   `filename*=`, and a fallback without the backslash. A trailing backslash used to escape the
   closing quote.
+- Extended values, such as `filename*=`, always declare the `UTF-8` charset, as RFC 8187 requires.
+  Values made of ASCII characters used to declare `ASCII`.
 
 #### Project
 

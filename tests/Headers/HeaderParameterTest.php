@@ -49,7 +49,7 @@ final class HeaderParameterTest extends TestCase
         $value = 'quoted"string';
         $parameter = new HeaderParameter('title', $value);
         $this->assertEquals($value, (string) $parameter);
-        $this->assertEquals('title="quotedstring"; title*=ASCII\'\'quoted%22string', $parameter->render());
+        $this->assertEquals('title="quotedstring"; title*=UTF-8\'\'quoted%22string', $parameter->render());
     }
 
     #[Depends('test_is_token')]
@@ -69,7 +69,7 @@ final class HeaderParameterTest extends TestCase
 
         $actual = $parameter->render();
 
-        $this->assertSame('title="quotedstring"; title*=ASCII\'\'quoted%5Cstring', $actual);
+        $this->assertSame('title="quotedstring"; title*=UTF-8\'\'quoted%5Cstring', $actual);
     }
 
     #[Depends('test_is_token')]
@@ -101,8 +101,8 @@ final class HeaderParameterTest extends TestCase
         return [
 
             'UTF-8' => [ 'été', "$fallback; title*=UTF-8''%C3%A9t%C3%A9" ],
-            'token' => [ 'summer', "$fallback; title*=ASCII''summer" ],
-            'quoted string' => [ 'the summer', "$fallback; title*=ASCII''the%20summer" ],
+            'token' => [ 'summer', "$fallback; title*=UTF-8''summer" ],
+            'quoted string' => [ 'the summer', "$fallback; title*=UTF-8''the%20summer" ],
             'empty' => [ '', '' ],
 
         ];
