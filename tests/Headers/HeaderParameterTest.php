@@ -52,6 +52,26 @@ final class HeaderParameterTest extends TestCase
     }
 
     #[Depends('test_is_token')]
+    public function test_render_with_backslash(): void
+    {
+        $parameter = new HeaderParameter('title', 'été\\');
+
+        $actual = $parameter->render();
+
+        $this->assertSame("title=\"ete\"; title*=UTF-8''%C3%A9t%C3%A9%5C", $actual);
+    }
+
+    #[Depends('test_is_token')]
+    public function test_render_with_quoted_string_with_backslash(): void
+    {
+        $parameter = new HeaderParameter('title', 'quoted\\string');
+
+        $actual = $parameter->render();
+
+        $this->assertSame('title="quotedstring"; title*=ASCII\'\'quoted%5Cstring', $actual);
+    }
+
+    #[Depends('test_is_token')]
     public function test_render_with_utf_string(): void
     {
         $value = "L'été est là";

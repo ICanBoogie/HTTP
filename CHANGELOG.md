@@ -215,6 +215,9 @@ None
   so the type of `text/html ; charset=utf-8` is `text/html`.
 - `HeaderParameter::to_ascii()` converts dashes and the minus sign to `-` instead of discarding some
   of them, so the ASCII fallback of a filename such as `2026–2027.csv` is `2026-2027.csv`.
+- A parameter whose value contains a backslash is rendered with an extended value, such as
+  `filename*=`, and a fallback without the backslash. A trailing backslash used to escape the
+  closing quote.
 
 #### Project
 

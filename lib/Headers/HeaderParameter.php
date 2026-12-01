@@ -18,6 +18,7 @@ use function rawurlencode;
 use function str_ends_with;
 use function str_replace;
 use function strlen;
+use function strpbrk;
 use function strpos;
 use function substr;
 use function trim;
@@ -218,7 +219,8 @@ class HeaderParameter
 
         $encoding = mb_detect_encoding($value);
 
-        if (($encoding === 'ASCII' || $encoding === 'ISO-8859-1') && !str_contains($value, '"')) {
+        // Quotes and backslashes would need escaping, which many user agents get wrong.
+        if (($encoding === 'ASCII' || $encoding === 'ISO-8859-1') && !strpbrk($value, '"\\')) {
             return "$attribute=\"$value\"";
         }
 
@@ -234,7 +236,7 @@ class HeaderParameter
         }
 
         $normalized_value = self::to_ascii($value);
-        $normalized_value = str_replace([ '"', ';' ], '', $normalized_value);
+        $normalized_value = str_replace([ '"', '\\', ';' ], '', $normalized_value);
 
         return "$attribute=\"$normalized_value\"; {$attribute}*="
             . $encoding . "'$this->language'" . rawurlencode($value);
