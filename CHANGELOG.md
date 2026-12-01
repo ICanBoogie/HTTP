@@ -226,6 +226,8 @@ None
   closing quote.
 - Extended values, such as `filename*=`, always declare the `UTF-8` charset, as RFC 8187 requires.
   Values made of ASCII characters used to declare `ASCII`.
+- Cloning a `Header` clones its parameters. Modifying the file name or the charset of cloned
+  headers used to modify the original ones too.
 
 #### Project
 

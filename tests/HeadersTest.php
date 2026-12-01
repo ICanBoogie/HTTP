@@ -275,6 +275,20 @@ final class HeadersTest extends TestCase
         $this->assertNotSame($clone_cache_control, $headers_cache_control);
     }
 
+    public function test_clone_does_not_share_header_parameters(): void
+    {
+        $headers = new Headers();
+        $headers->content_type = 'text/plain; charset=utf-8';
+        $headers->content_disposition = 'attachment; filename=original.csv';
+
+        $clone = clone $headers;
+        $clone->content_type->charset = 'iso-8859-1';
+        $clone->content_disposition->filename = 'clone.csv';
+        $actual = [ (string) $headers->content_type, (string) $headers->content_disposition ];
+
+        $this->assertSame([ 'text/plain; charset=utf-8', 'attachment; filename=original.csv' ], $actual);
+    }
+
     public function test_should_iterate(): void
     {
         $headers = Headers::from_server([

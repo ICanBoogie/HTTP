@@ -249,6 +249,16 @@ abstract class Header implements ArrayAccess
     }
 
     /**
+     * Clones the parameters, which would otherwise be shared with the clone.
+     */
+    public function __clone()
+    {
+        foreach ($this->parameters as $attribute => $parameter) {
+            $this->parameters[$attribute] = clone $parameter;
+        }
+    }
+
+    /**
      * Sets the value of a parameter, and resets its language.
      */
     protected function set_parameter(string $attribute, ?string $value): void
