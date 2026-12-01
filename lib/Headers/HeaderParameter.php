@@ -132,13 +132,16 @@ class HeaderParameter
     /**
      * Converts a string to the ASCII charset.
      *
-     * Accents are converted using {@see remove_accents()}. Characters that are not
-     * in the ASCII range are discarded.
+     * Dashes and the minus sign are converted to `-`, and accents are converted using
+     * {@see remove_accents()}. Other characters that are not in the ASCII range are discarded.
      *
      * @param string $str The string to convert.
      */
     public static function to_ascii(string $str): string
     {
+        // Must run before remove_accents(), which discards some dashes. `preg_replace()` returns
+        // null if the string is not valid UTF-8, in which case there's no dash to look for.
+        $str = preg_replace('/[\p{Pd}\x{2212}]/u', '-', $str) ?? $str;
         $str = remove_accents($str);
 
         return preg_replace('/[^\x20-\x7F]+/', '', $str);

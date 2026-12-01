@@ -213,6 +213,8 @@ None
 - `Header::parse()` no longer splits quoted strings on `;`, such as `filename="a;b.txt"`, and
   ignores malformed parameters instead of failing. It trims the spaces and tabs around the value,
   so the type of `text/html ; charset=utf-8` is `text/html`.
+- `HeaderParameter::to_ascii()` converts dashes and the minus sign to `-` instead of discarding some
+  of them, so the ASCII fallback of a filename such as `2026–2027.csv` is `2026-2027.csv`.
 
 #### Project
 

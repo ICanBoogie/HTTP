@@ -3,6 +3,7 @@
 namespace Test\ICanBoogie\HTTP\Headers;
 
 use ICanBoogie\HTTP\Headers\HeaderParameter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
 
@@ -57,6 +58,33 @@ final class HeaderParameterTest extends TestCase
         $parameter = new HeaderParameter('title', $value);
         $this->assertEquals($value, (string) $parameter);
         $this->assertEquals("title=\"L'ete est la\"; title*=UTF-8''L%27%C3%A9t%C3%A9%20est%20l%C3%A0", $parameter->render());
+    }
+
+    #[DataProvider('provide_test_to_ascii_with_dashes')]
+    public function test_to_ascii_with_dashes(string $dash): void
+    {
+        $actual = HeaderParameter::to_ascii("2026{$dash}2027");
+
+        $this->assertSame('2026-2027', $actual);
+    }
+
+    /**
+     * @return array<string, array{ string }>
+     */
+    public static function provide_test_to_ascii_with_dashes(): array
+    {
+        return [
+
+            'hyphen' => [ "\u{2010}" ],
+            'non-breaking hyphen' => [ "\u{2011}" ],
+            'figure dash' => [ "\u{2012}" ],
+            'en dash' => [ "\u{2013}" ],
+            'em dash' => [ "\u{2014}" ],
+            'horizontal bar' => [ "\u{2015}" ],
+            'minus sign' => [ "\u{2212}" ],
+            'fullwidth hyphen-minus' => [ "\u{FF0D}" ],
+
+        ];
     }
 
     #[Depends('test_is_token')]
