@@ -194,6 +194,10 @@ $response = new FileResponse("/absolute/path/to/my/file", filename: "Vidéo d'un
 new SimpleResponseSender()->send($response->finalize($request));
 ```
 
+An ASCII fallback is derived from such a name. You can
+[define your own](Headers.md#content-disposition) with
+`$response->headers->content_disposition->filename_fallback`.
+
 The following parameters are also available:
 
 - `etag`: Specifies the `ETag` header field of the response. If it is not defined, a

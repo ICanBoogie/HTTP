@@ -149,7 +149,15 @@ class HeaderParameter
     }
 
     /**
-     *@property-read string $attribute The attribute of the parameter.
+     * @param string $attribute The attribute of the parameter.
+     * @param string|null $value The value of the parameter. Setting it resets the fallback.
+     * @param string|null $language The language of the value.
+     * @param string|null $fallback The ASCII fallback of the value, for user agents that don't
+     * support extended values. When `null`, it's derived from the value, if one is required. It
+     * must be made of printable ASCII characters, other than `"` and `\`.
+     *
+     * @throws InvalidArgumentException if the value or the language contains NUL, CR or LF
+     * characters, or if the fallback is invalid.
      */
     public function __construct(
         public readonly string $attribute,
@@ -157,12 +165,19 @@ class HeaderParameter
             set {
                 $this->assert_is_safe($value);
                 $this->value = $value;
+                $this->fallback = null;
             }
         },
         public ?string $language = null {
             set {
                 $this->assert_is_safe($value);
                 $this->language = $value;
+            }
+        },
+        public ?string $fallback = null {
+            set {
+                $this->assert_is_valid_fallback($value);
+                $this->fallback = $value;
             }
         },
     ) {
@@ -180,7 +195,23 @@ class HeaderParameter
     }
 
     /**
+     * @throws InvalidArgumentException if the fallback cannot be rendered as is in a quoted string.
+     */
+    private function assert_is_valid_fallback(?string $fallback): void
+    {
+        // Printable ASCII, without `"` (\x22) and `\` (\x5C).
+        if ($fallback !== null && !preg_match('/^[\x20\x21\x23-\x5B\x5D-\x7E]+\z/', $fallback)) {
+            throw new InvalidArgumentException(
+                "Invalid fallback for parameter $this->attribute: $fallback",
+            );
+        }
+    }
+
+    /**
      * Renders the attribute and value into a string.
+     *
+     * When {@see $fallback} is defined, it's rendered along with the extended value, whatever the
+     * characters of the value.
      *
      * <pre>
      * A string of text is parsed as a single word if it is quoted using
@@ -209,7 +240,7 @@ class HeaderParameter
         # token
         #
 
-        if (self::is_token($value)) {
+        if ($this->fallback === null && self::is_token($value)) {
             return "$attribute=$value";
         }
 
@@ -220,7 +251,11 @@ class HeaderParameter
         $encoding = mb_detect_encoding($value);
 
         // Quotes and backslashes would need escaping, which many user agents get wrong.
-        if (($encoding === 'ASCII' || $encoding === 'ISO-8859-1') && !strpbrk($value, '"\\')) {
+        if (
+            $this->fallback === null
+            && ($encoding === 'ASCII' || $encoding === 'ISO-8859-1')
+            && !strpbrk($value, '"\\')
+        ) {
             return "$attribute=\"$value\"";
         }
 
@@ -235,10 +270,9 @@ class HeaderParameter
             $encoding = mb_detect_encoding($value);
         }
 
-        $normalized_value = self::to_ascii($value);
-        $normalized_value = str_replace([ '"', '\\', ';' ], '', $normalized_value);
+        $fallback = $this->fallback ?? str_replace([ '"', '\\', ';' ], '', self::to_ascii($value));
 
-        return "$attribute=\"$normalized_value\"; {$attribute}*="
+        return "$attribute=\"$fallback\"; {$attribute}*="
             . $encoding . "'$this->language'" . rawurlencode($value);
     }
 

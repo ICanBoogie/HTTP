@@ -36,6 +36,9 @@ PHP 8.4+
 - Added support for the `Server-Timing` header: `Headers::HEADER_SERVER_TIMING`, `Headers::$server_timing`, and the
   `ServerTiming` and `ServerTimingMetric` classes, e.g. `$headers->server_timing->add('db', 53.0)`.
   Durations are rendered with up to 2 decimals.
+- Added `ContentDisposition::$filename_fallback` and `HeaderParameter::$fallback` to define the
+  ASCII fallback rendered along an extended value, such as `filename*=`, instead of the one derived
+  from the value. Setting the file name or the value resets it.
 
 #### Status
 
@@ -213,6 +216,9 @@ None
 - `Header::parse()` no longer splits quoted strings on `;`, such as `filename="a;b.txt"`, and
   ignores malformed parameters instead of failing. It trims the spaces and tabs around the value,
   so the type of `text/html ; charset=utf-8` is `text/html`.
+- `Header::parse()` gives an extended parameter precedence over the regular one of the same name,
+  whatever their order, and keeps the value of the latter as its fallback, if it's valid. The last
+  one used to win, and the fallback was derived from the value again.
 - `HeaderParameter::to_ascii()` converts dashes and the minus sign to `-` instead of discarding some
   of them, so the ASCII fallback of a filename such as `2026–2027.csv` is `2026-2027.csv`.
 - A parameter whose value contains a backslash is rendered with an extended value, such as

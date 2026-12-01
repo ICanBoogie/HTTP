@@ -115,6 +115,58 @@ class ContentDispositionTest extends TestCase
         $this->assertEquals('inline', (string) $cd);
     }
 
+    public function test_filename_fallback(): void
+    {
+        $cd = new ContentDisposition('attachment');
+        $cd->filename = 'été.csv';
+        $cd->filename_fallback = 'summer.csv';
+
+        $actual = (string) $cd;
+
+        $this->assertSame("attachment; filename=\"summer.csv\"; filename*=UTF-8''%C3%A9t%C3%A9.csv", $actual);
+    }
+
+    public function test_setting_filename_resets_fallback(): void
+    {
+        $cd = new ContentDisposition('attachment');
+        $cd->filename = 'été.csv';
+        $cd->filename_fallback = 'summer.csv';
+        $cd->filename = 'hiver.csv';
+
+        $actual = (string) $cd;
+
+        $this->assertSame('attachment; filename=hiver.csv', $actual);
+    }
+
+    #[DataProvider('provide_test_from_with_fallback')]
+    public function test_from_with_fallback(string $source, ?string $filename, ?string $fallback): void
+    {
+        $actual = ContentDisposition::from($source);
+
+        $this->assertSame($filename, $actual->filename);
+        $this->assertSame($fallback, $actual->filename_fallback);
+    }
+
+    /**
+     * @return array<string, array{ string, string, string|null }>
+     */
+    public static function provide_test_from_with_fallback(): array
+    {
+        $extended = "filename*=UTF-8''%C3%A9t%C3%A9.csv";
+
+        return [
+
+            'fallback first' => [ "attachment; filename=\"mine.csv\"; $extended", 'été.csv', 'mine.csv' ],
+            'fallback last' => [ "attachment; $extended; filename=\"mine.csv\"", 'été.csv', 'mine.csv' ],
+            'token fallback' => [ "attachment; $extended; filename=mine.csv", 'été.csv', 'mine.csv' ],
+            'non-ASCII fallback' => [ "attachment; filename=\"été.csv\"; $extended", 'été.csv', null ],
+            'empty fallback' => [ "attachment; filename=\"\"; $extended", 'été.csv', null ],
+            'malformed extended value' => [ 'attachment; filename=mine.csv; filename*=', 'mine.csv', null ],
+            'no extended value' => [ 'attachment; filename=mine.csv', 'mine.csv', null ],
+
+        ];
+    }
+
     #[DataProvider('provide_test_from_malformed')]
     public function test_from_malformed(string $source, string $type, ?string $filename): void
     {

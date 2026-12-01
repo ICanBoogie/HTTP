@@ -188,6 +188,27 @@ echo $headers->content_disposition->filename; // été.jpg
 echo $headers->content_disposition; // attachment; filename="ete.jpg"; filename*=UTF-8''%C3%A9t%C3%A9.jpg
 ```
 
+When a file name requires it, an ASCII fallback is rendered along the UTF-8 name, for user agents
+that don't support `filename*`. It's derived from the file name on a best effort basis: some
+characters are converted, others are discarded. Define `filename_fallback` to choose it yourself:
+
+```php
+<?php
+
+/* @var $headers \ICanBoogie\HTTP\Headers */
+
+$headers->content_disposition->filename = 'été.jpg';
+$headers->content_disposition->filename_fallback = 'summer.jpg';
+
+echo $headers->content_disposition; // attachment; filename="summer.jpg"; filename*=UTF-8''%C3%A9t%C3%A9.jpg
+```
+
+The fallback must be made of printable ASCII characters, other than `"` and `\`, otherwise an
+`InvalidArgumentException` is thrown. Setting `filename` resets it, so define it afterwards.
+
+When a header is parsed, `filename*` takes precedence over `filename`, whatever their order, and
+`filename` is kept as the fallback, if it's valid.
+
 ## Content-Length
 
 A pair getter/setter is offered to support `Content-Length`, for type safety.

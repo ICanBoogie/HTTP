@@ -11,7 +11,10 @@ use InvalidArgumentException;
 
 use function array_intersect_key;
 use function array_shift;
+use function explode;
 use function preg_match_all;
+use function rtrim;
+use function str_ends_with;
 use function trim;
 
 /**
@@ -122,6 +125,7 @@ abstract class Header implements ArrayAccess
         // Only the optional whitespace of RFC 9110: CR, LF and NUL must remain, to be rejected.
         $value = trim($value, " \t");
         $parameters = [];
+        $extended_parameters = [];
 
         foreach ($segments as $segment) {
             $segment = trim($segment);
@@ -137,7 +141,27 @@ abstract class Header implements ArrayAccess
                 continue;
             }
 
-            $parameters[$parameter->attribute] = $parameter;
+            if (str_ends_with(rtrim(explode('=', $segment, 2)[0]), '*')) {
+                $extended_parameters[$parameter->attribute] = $parameter;
+            } else {
+                $parameters[$parameter->attribute] = $parameter;
+            }
+        }
+
+        // An extended parameter takes precedence over a regular one, whatever their order, and the
+        // regular one is its fallback.
+        // @link https://www.rfc-editor.org/rfc/rfc6266#section-4.3
+        foreach ($extended_parameters as $attribute => $parameter) {
+            if (isset($parameters[$attribute])) {
+                try {
+                    $parameter->fallback = $parameters[$attribute]->value;
+                } catch (InvalidArgumentException) {
+                    // An invalid fallback is ignored like any malformed parameter, another one
+                    // is derived from the value.
+                }
+            }
+
+            $parameters[$attribute] = $parameter;
         }
 
         return [ $value, $parameters ];
@@ -167,7 +191,8 @@ abstract class Header implements ArrayAccess
      * Sets the value of a parameter.
      *
      * If the value is an instance of {@see HeaderParameter} then the parameter is replaced,
-     * otherwise the value of the current parameter is updated, and its language is set to `null`.
+     * otherwise the value of the current parameter is updated, and its language and fallback are
+     * set to `null`.
      *
      * @param string $offset An attribute.
      * @param mixed $value

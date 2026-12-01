@@ -3,6 +3,7 @@
 namespace Test\ICanBoogie\HTTP\Headers;
 
 use ICanBoogie\HTTP\Headers\HeaderParameter;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
@@ -78,6 +79,71 @@ final class HeaderParameterTest extends TestCase
         $parameter = new HeaderParameter('title', $value);
         $this->assertEquals($value, (string) $parameter);
         $this->assertEquals("title=\"L'ete est la\"; title*=UTF-8''L%27%C3%A9t%C3%A9%20est%20l%C3%A0", $parameter->render());
+    }
+
+    #[DataProvider('provide_test_render_with_fallback')]
+    public function test_render_with_fallback(string $value, string $expected): void
+    {
+        $parameter = new HeaderParameter('title', $value, fallback: 'summer 2026;1.csv');
+
+        $actual = $parameter->render();
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * @return array<string, array{ string, string }>
+     */
+    public static function provide_test_render_with_fallback(): array
+    {
+        $fallback = 'title="summer 2026;1.csv"';
+
+        return [
+
+            'UTF-8' => [ 'été', "$fallback; title*=UTF-8''%C3%A9t%C3%A9" ],
+            'token' => [ 'summer', "$fallback; title*=ASCII''summer" ],
+            'quoted string' => [ 'the summer', "$fallback; title*=ASCII''the%20summer" ],
+            'empty' => [ '', '' ],
+
+        ];
+    }
+
+    #[DataProvider('provide_test_invalid_fallback')]
+    public function test_invalid_fallback(string $fallback): void
+    {
+        $parameter = new HeaderParameter('title', 'été');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $parameter->fallback = $fallback;
+    }
+
+    /**
+     * @return array<string, array{ string }>
+     */
+    public static function provide_test_invalid_fallback(): array
+    {
+        return [
+
+            'empty' => [ '' ],
+            'non-ASCII' => [ 'été' ],
+            'double quote' => [ 'a"b' ],
+            'backslash' => [ 'a\\b' ],
+            'tab' => [ "a\tb" ],
+            'trailing line feed' => [ "ab\n" ],
+            'delete' => [ "a\x7Fb" ],
+
+        ];
+    }
+
+    public function test_setting_value_resets_fallback(): void
+    {
+        $parameter = new HeaderParameter('title', 'été', fallback: 'summer');
+        $parameter->value = 'hiver';
+
+        $actual = $parameter->fallback;
+
+        $this->assertNull($actual);
     }
 
     #[DataProvider('provide_test_to_ascii_with_dashes')]
