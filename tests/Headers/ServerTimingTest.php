@@ -38,6 +38,18 @@ class ServerTimingTest extends TestCase
         $this->assertSame('db;dur=53, cache;dur=23.2;desc="Cache Read", miss', $actual);
     }
 
+    public function test_clone_does_not_share_metrics(): void
+    {
+        $timing = new ServerTiming();
+        $timing->add('db', 53.0);
+
+        $clone = clone $timing;
+        $clone->metrics[0]->duration = 99.0;
+        $actual = (string) $timing;
+
+        $this->assertSame('db;dur=53', $actual);
+    }
+
     public function test_duration_is_rounded_to_two_decimals(): void
     {
         $timing = new ServerTiming();

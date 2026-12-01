@@ -159,6 +159,16 @@ final class ServerTiming implements Stringable
     public array $metrics = [];
 
     /**
+     * Clones the metrics, which would otherwise be shared with the clone.
+     */
+    public function __clone()
+    {
+        foreach ($this->metrics as $i => $metric) {
+            $this->metrics[$i] = clone $metric;
+        }
+    }
+
+    /**
      * Adds a metric.
      *
      * @param non-empty-string $name
