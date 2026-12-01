@@ -146,6 +146,34 @@ final class HeaderParameterTest extends TestCase
         $this->assertNull($actual);
     }
 
+    #[DataProvider('provide_test_to_ascii')]
+    public function test_to_ascii(string $str, string $expected): void
+    {
+        $actual = HeaderParameter::to_ascii($str);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * @return array<string, array{ string, string }>
+     */
+    public static function provide_test_to_ascii(): array
+    {
+        return [
+
+            'ASCII is kept' => [ 'A & B <c> "d" \'e\'; f\\g', 'A & B <c> "d" \'e\'; f\\g' ],
+            'entity is kept' => [ '&eacute; &amp;', '&eacute; &amp;' ],
+            'uppercase accents' => [ 'ÁÀÂÄÃÅÇÉÈÊËÍÏÎÌÑÓÒÔÖÕØŠÚÙÛÜÝŸ', 'AAAAAACEEEEIIIINOOOOOOSUUUUYY' ],
+            'lowercase accents' => [ 'áàâäãåçéèêëíìîïñóòôöõøšúùûüýÿ', 'aaaaaaceeeeiiiinoooooosuuuuyy' ],
+            'ligatures' => [ 'Æ æ Œ œ', 'AE ae OE oe' ],
+            'sharp s' => [ 'Straße', 'Strasse' ],
+            'typographic apostrophes' => [ '‘l’été’', "'l'ete'" ],
+            'spaces' => [ "1\u{00A0}000\u{202F}000\u{2009}m", '1 000 000 m' ],
+            'unsupported characters are discarded' => [ 'Łódź €©東', 'od ' ],
+
+        ];
+    }
+
     #[DataProvider('provide_test_to_ascii_with_dashes')]
     public function test_to_ascii_with_dashes(string $dash): void
     {

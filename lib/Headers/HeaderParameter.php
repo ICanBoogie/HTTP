@@ -8,7 +8,8 @@ use ICanBoogie\HTTP\Headers;
 use InvalidArgumentException;
 use ValueError;
 
-use function ICanBoogie\remove_accents;
+use function html_entity_decode;
+use function htmlentities;
 use function mb_convert_encoding;
 use function mb_detect_encoding;
 use function preg_match;
@@ -133,17 +134,31 @@ class HeaderParameter
     /**
      * Converts a string to the ASCII charset.
      *
-     * Dashes and the minus sign are converted to `-`, and accents are converted using
-     * {@see remove_accents()}. Other characters that are not in the ASCII range are discarded.
+     * This is a best effort conversion: accents are removed, ligatures and `ß` are expanded, and
+     * dashes, typographic apostrophes and spaces are converted to their ASCII counterpart. Other
+     * characters that are not in the ASCII range are discarded.
      *
      * @param string $str The string to convert.
      */
     public static function to_ascii(string $str): string
     {
-        // Must run before remove_accents(), which discards some dashes. `preg_replace()` returns
-        // null if the string is not valid UTF-8, in which case there's no dash to look for.
-        $str = preg_replace('/[\p{Pd}\x{2212}]/u', '-', $str) ?? $str;
-        $str = remove_accents($str);
+        // `preg_replace()` returns null if the string is not valid UTF-8.
+        $str = preg_replace(
+            [ '/[\p{Pd}\x{2212}]/u', '/[\x{2018}\x{2019}]/u', '/\p{Zs}/u', '/ß/u' ],
+            [ '-', "'", ' ', 'ss' ],
+            $str,
+        ) ?? $str;
+
+        // Named entities tell the base letter of accented letters and ligatures. The others are
+        // decoded back, so that ASCII characters such as `&` are preserved.
+        $str = htmlentities($str, ENT_NOQUOTES, 'UTF-8');
+        $str = preg_replace(
+            '/&([A-Za-z])(?:acute|caron|cedil|circ|grave|ring|slash|th|tilde|uml);'
+            . '|&([A-Za-z]{2})lig;/',
+            '$1$2',
+            $str,
+        );
+        $str = html_entity_decode((string) $str, ENT_NOQUOTES, 'UTF-8');
 
         return preg_replace('/[^\x20-\x7F]+/', '', $str);
     }

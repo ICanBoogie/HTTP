@@ -219,8 +219,10 @@ None
 - `Header::parse()` gives an extended parameter precedence over the regular one of the same name,
   whatever their order, and keeps the value of the latter as its fallback, if it's valid. The last
   one used to win, and the fallback was derived from the value again.
-- `HeaderParameter::to_ascii()` converts dashes and the minus sign to `-` instead of discarding some
-  of them, so the ASCII fallback of a filename such as `2026–2027.csv` is `2026-2027.csv`.
+- `HeaderParameter::to_ascii()`, which derives the ASCII fallback of a parameter, converts dashes,
+  typographic apostrophes and spaces to their ASCII counterpart, so the fallback of
+  `l’été 2026–2027.csv` is `l'ete 2026-2027.csv`. It expands `ß` to `ss` instead of `sz`, and no
+  longer discards `&`, `<` and `>`.
 - A parameter whose value contains a backslash is rendered with an extended value, such as
   `filename*=`, and a fallback without the backslash. A trailing backslash used to escape the
   closing quote.
