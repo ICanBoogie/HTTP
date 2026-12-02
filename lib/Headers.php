@@ -30,6 +30,9 @@ use function substr;
  * `Content-Type` and `Cache-Control`. For instance a {@see Headers\CacheControl} instance
  * is used to handle the directives of the `Cache-Control` header field.
  *
+ * A field holds a single value: fields that must appear more than once in a message, such as
+ * `Set-Cookie`, are not supported, setting a field again replaces its value.
+ *
  * @link https://www.rfc-editor.org/rfc/rfc9110#section-5
  *
  * @implements ArrayAccess<string, mixed>
@@ -334,6 +337,9 @@ class Headers implements ArrayAccess, IteratorAggregate
      * Sets a header field.
      *
      * > **Note**: Setting a header field to `null` removes it, just like unset() would.
+     *
+     * > **Note**: Setting a field that is already defined replaces its value, duplicate fields such as
+     * > `Set-Cookie` are not supported.
      *
      * Field names are case-insensitive. Names defined by the `HEADER_*` constants are output with
      * the spelling of the constant, other names keep the spelling they were first given.
