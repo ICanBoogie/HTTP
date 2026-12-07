@@ -4,7 +4,8 @@
 
 ### New Requirements
 
-PHP 8.4+
+- PHP 8.4+
+- `icanboogie/common` 7.0+
 
 ### New features
 

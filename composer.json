@@ -33,7 +33,7 @@
   "require": {
     "php": ">=8.4",
     "ext-mbstring": "*",
-    "icanboogie/common": "^6.0",
+    "icanboogie/common": "^7.0",
     "icanboogie/event": "^7.0"
   },
   "suggest": {
